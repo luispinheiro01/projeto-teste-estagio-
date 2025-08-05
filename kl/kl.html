@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gerenciador de Caixas</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="container">
+  <h1>Gerenciador de Caixas</h1>
+
+  <div id="login-section" class="section">
+    <label for="senha">Digite a senha para acessar o sistema:</label>
+    <input type="password" id="senha" />
+    <button id="btn-login">Entrar</button>
+    <div id="login-error" class="error"></div>
+  </div>
+
+  <div id="app" style="display:none;">
+    <div class="section">
+      <h2>Adicionar Caixa</h2>
+      <form id="form-caixa">
+        <label>Data de entrada (DD/MM/AAAA): <input type="text" id="data_entrada" required></label>
+        <label>Data de fusão (DD/MM/AAAA): <input type="text" id="data_fusao" required></label>
+        <label>Data de fundição (DD/MM/AAAA): <input type="text" id="data_fundicao" required></label>
+        <label>Empilhador que colocou a caixa: <input type="text" id="empilhador" required></label>
+        <label>Localização: <input type="text" id="localizacao" required></label>
+        <label>Grupo do item: <input type="text" id="grupo_item" required></label>
+        <label>Número da CDI: <input type="text" id="numero_cdi" required></label>
+        <label>Nome do item: <input type="text" id="nome_item" required></label>
+        <label>Quantidade de itens na caixa: <input type="number" id="quantidade" min="1" required></label>
+        <button type="submit">Adicionar Caixa</button>
+      </form>
+      <div id="form-error" class="error"></div>
+    </div>
+
+    <div class="section">
+      <h2>Buscar Caixas</h2>
+      <label for="busca-grupo">Buscar por grupo do item:</label>
+      <input type="text" id="busca-grupo" placeholder="Digite o grupo do item" />
+      <button id="btn-buscar-grupo">Buscar</button>
+
+      <label for="busca-empilhador" style="margin-top:1rem;">Buscar por empilhador:</label>
+      <input type="text" id="busca-empilhador" placeholder="Digite o nome do empilhador" />
+      <button id="btn-buscar-empilhador">Buscar</button>
+    </div>
+
+    <div class="section">
+      <h2>Caixas</h2>
+      <textarea id="lista-caixas" readonly></textarea>
+      <button id="btn-listar">Listar todas as caixas</button>
+    </div>
+
+    <div class="section">
+      <h2>Alertas de Erro</h2>
+      <textarea id="alertas-erro" readonly></textarea>
+      <button id="btn-listar-alertas">Listar alertas</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Classe Caixa
+  class Caixa {
+    constructor(data_entrada, data_fusao, data_fundicao, empilhador, localizacao,
+      grupo_item, numero_cdi, nome_item, quantidade) {
+      this.data_entrada = data_entrada;
+      this.data_fusao = data_fusao;
+      this.data_fundicao = data_fundicao;
+      this.empilhador = empilhador;
+      this.localizacao = localizacao;
+      this.grupo_item = grupo_item;
+      this.numero_cdi = numero_cdi;
+      this.nome_item = nome_item;
+      this.quantidade = quantidade;
+    }
+
+    toString() {
+      return `Caixa(data_entrada='${this.data_entrada}', data_fusao='${this.data_fusao}', data_fundicao='${this.data_fundicao}', empilhador='${this.empilhador}', localizacao='${this.localizacao}', grupo_item='${this.grupo_item}', numero_cdi='${this.numero_cdi}', nome_item='${this.nome_item}', quantidade=${this.quantidade})`;
+    }
+  }
+
+  class CaixaManager {
+    constructor() {
+      this.caixas = [];
+      this.alertas_erro = [];
+    }
+
+    verificar_localizacao_errada(empilhador, localizacao) {
+      for (const c of this.caixas) {
+        if (c.localizacao.toLowerCase() === localizacao.toLowerCase()) {
+          return c;
+        }
+      }
+      return null;
+    }
+
+    adicionar_caixa(caixa, nova_localizacao=null) {
+      if (nova_localizacao !== null) {
+        caixa.localizacao = nova_localizacao;
+      }
+      this.caixas.push(caixa);
+    }
+
+    buscar_por_grupo_item(grupo_item) {
+      return this.caixas.filter(c => c.grupo_item.toLowerCase() === grupo_item.toLowerCase());
+    }
+
+    buscar_por_empilhador(empilhador) {
+      return this.caixas.filter(c => c.empilhador.toLowerCase() === empilhador.toLowerCase());
+    }
+  }
+
+  // Instancia manager global
+  const manager = new CaixaManager();
+
+  // DOM elements
+  const loginSection = document.getElementById('login-section');
+  const appSection = document.getElementById('app');
+  const senhaInput = document.getElementById('senha');
+  const btnLogin = document.getElementById('btn-login');
+  const loginError = document.getElementById('login-error');
+
+  const formCaixa = document.getElementById('form-caixa');
+  const formError = document.getElementById('form-error');
+
+  const listaCaixasTextarea = document.getElementById('lista-caixas');
+  const alertasErroTextarea = document.getElementById('alertas-erro');
+
+  const buscaGrupoInput = document.getElementById('busca-grupo');
+  const btnBuscarGrupo = document.getElementById('btn-buscar-grupo');
+  const buscaEmpilhadorInput = document.getElementById('busca-empilhador');
+  const btnBuscarEmpilhador = document.getElementById('btn-buscar-empilhador');
+
+  const btnListarCaixas = document.getElementById('btn-listar');
+  const btnListarAlertas = document.getElementById('btn-listar-alertas');
+
+  // Login
+  btnLogin.onclick = () => {
+    if (senhaInput.value.trim() === '3201') {
+      loginSection.style.display = 'none';
+      appSection.style.display = 'block';
+      loginError.textContent = '';
+    } else {
+      loginError.textContent = 'Senha incorreta. Tente novamente.';
+    }
+  };
+
+  // Adicionar caixa
+  formCaixa.onsubmit = e => {
+    e.preventDefault();
+    formError.textContent = '';
+
+    const data_entrada = formCaixa.data_entrada.value.trim();
+    const data_fusao = formCaixa.data_fusao.value.trim();
+    const data_fundicao = formCaixa.data_fundicao.value.trim();
+    const empilhador = formCaixa.empilhador.value.trim();
+    const localizacao = formCaixa.localizacao.value.trim();
+    const grupo_item = formCaixa.grupo_item.value.trim();
+    const numero_cdi = formCaixa.numero_cdi.value.trim();
+    const nome_item = formCaixa.nome_item.value.trim();
+    const quantidadeStr = formCaixa.quantidade.value.trim();
+
+    if (!data_entrada || !data_fusao || !data_fundicao || !empilhador || !localizacao || !grupo_item || !numero_cdi || !nome_item) {
+      formError.textContent = 'Todos os campos são obrigatórios.';
+      return;
+    }
+
+    if (!/^\d+$/.test(quantidadeStr) || parseInt(quantidadeStr) <= 0) {
+      formError.textContent = 'Quantidade inválida! Deve ser um número inteiro maior que zero.';
+      return;
+    }
+
+    const quantidade = parseInt(quantidadeStr);
+
+    // Verifica localização
+    const caixaExistente = manager.verificar_localizacao_errada(empilhador, localizacao);
+
+    if (caixaExistente) {
+      if (confirm(`ERRO: O local '${localizacao}' já está ocupado pela caixa com CDI ${caixaExistente.numero_cdi}.\nDeseja alterar a localização desta nova caixa?`)) {
+        let nova_localizacao = prompt('Informe a nova localização:').trim();
+        while (!nova_localizacao) {
+          nova_localizacao = prompt('Localização não pode ser vazia. Informe a nova localização:').trim();
+        }
+        manager.alertas_erro.push(`Empilhador '${empilhador}' tentou colocar uma caixa em '${localizacao}', mas já estava ocupado. Nova localização: '${nova_localizacao}'.`);
+        const novaCaixa = new Caixa(data_entrada, data_fusao, data_fundicao, empilhador,
+          nova_localizacao, grupo_item, numero_cdi, nome_item, quantidade);
+        manager.adicionar_caixa(novaCaixa);
+        alert('Caixa adicionada com nova localização.');
+        formCaixa.reset();
+      } else {
+        alert('Operação cancelada. Caixa não será adicionada.');
+      }
+    } else {
+      const novaCaixa = new Caixa(data_entrada, data_fusao, data_fundicao, empilhador,
+        localizacao, grupo_item, numero_cdi, nome_item, quantidade);
+      manager.adicionar_caixa(novaCaixa);
+      alert('Caixa adicionada com sucesso!');
+      formCaixa.reset();
+    }
+  };
+
+  // Listar todas caixas
+  btnListarCaixas.onclick = () => {
+    if (manager.caixas.length === 0) {
+      listaCaixasTextarea.value = 'Nenhuma caixa cadastrada.';
+      return;
+    }
+    listaCaixasTextarea.value = manager.caixas.map(c => c.toString()).join('\n\n');
+  };
+
+  // Buscar por grupo do item
+  btnBuscarGrupo.onclick = () => {
+    const grupo = buscaGrupoInput.value.trim();
+    if (!grupo) {
+      alert('Grupo do item não pode ser vazio.');
+      return;
+    }
+    const resultados = manager.buscar_por_grupo_item(grupo);
+    if (resultados.length === 0) {
+      listaCaixasTextarea.value = `Nenhuma caixa encontrada para o grupo de item '${grupo}'.`;
+    } else {
+      listaCaixasTextarea.value = resultados.map(c => c.toString()).join('\n\n');
+    }
+  };
+
+  // Buscar por empilhador
+  btnBuscarEmpilhador.onclick = () => {
+    const empilhador = buscaEmpilhadorInput.value.trim();
+    if (!empilhador) {
+      alert('Nome do empilhador não pode ser vazio.');
+      return;
+    }
+    const resultados = manager.buscar_por_empilhador(empilhador);
+    if (resultados.length === 0) {
+      listaCaixasTextarea.value = `Nenhuma caixa encontrada para o empilhador '${empilhador}'.`;
+    } else {
+      listaCaixasTextarea.value = resultados.map(c => c.toString()).join('\n\n');
+    }
+  };
+
+  // Listar alertas
+  btnListarAlertas.onclick = () => {
+    if (manager.alertas_erro.length === 0) {
+      alertasErroTextarea.value = 'Nenhum alerta de erro registrado.';
+    } else {
+      alertasErroTextarea.value = manager.alertas_erro.map(a => `- ${a}`).join('\n');
+    }
+  };
+</script>
+
+</body>
+</html>
